@@ -1069,9 +1069,11 @@ footer small {
 
 .order-summary {
     background: rgba(93, 107, 63, .08);
-    border-radius: 12px;
-    padding: 2px 12px 10px;
-    margin-top: 14px
+    border: 1px solid rgba(93, 107, 63, .18);
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+    margin-top: 14px;
+    box-shadow: 0 8px 20px rgba(93, 107, 63, .08)
 }
 
 .order-summary .tot {
@@ -1082,7 +1084,8 @@ footer small {
     font-size: 13px;
     font-weight: 700;
     color: var(--brown);
-    margin: 2px 0 0
+    margin: 0 0 8px;
+    text-align: center
 }
 
 .sheet .btn.wa {
@@ -1446,9 +1449,16 @@ svg.i {
 }
 
 .order-summary .final-total {
-    border-top: 1px solid var(--line);
-    padding-top: 8px;
-    margin-top: 8px
+    display: flex;
+    align-items: center;
+    border-top: 1px solid rgba(93, 107, 63, .16);
+    padding-top: 10px;
+    margin: 0;
+    font-size: 20px
+}
+
+.order-summary .final-total b {
+    font-size: 22px
 }
 
 @media(max-width:600px) {
