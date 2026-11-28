@@ -28,7 +28,7 @@ const MENU = [
       },
       {
         title: "الوجبات", items: [
-          { n: "فرشوحة شاورما", d: "ساندوتش شاورما بخبز الطابون، يُقدّم مع اختيارك من صوص الطحينة أو الثومية.", options: [{ label: "حجم واحد", p: 135 }] },
+          { n: "فرشوحة شاورما", d: "ساندوتش شاورما بخبز الطابون، يُقدّم مع اختيارك من صوص الطحينة أو الثومية.", options: [{ label: "XL", p: 165 }] },
           { n: "صاج جبنة وزيتون", d: "شاورما ملفوفة بخبز الصاج مع الجبنة والزيتون.", options: [{ label: "فراخ", p: 160 }, { label: "لحمة", p: 250 }] },
           { n: "وجبة سوري", d: "وجبة شاورما بتقديم سوري.", options: [{ label: "فراخ", p: 150 }, { label: "لحمة", p: 250 }] },
           { n: "وجبة العربي", d: "وجبة شاورما عربي مكوّنة من 6 أو 12 قطعة.", options: [{ label: "6 قطع", p: 165 }, { label: "12 قطعة", p: 225 }] },
@@ -119,8 +119,8 @@ const MENU = [
     id: "sides", name: "إضافات جانبية", icon: "🥗", groups: [{
       items: [
         { n: "سلطة كول سلو", d: "سلطة كول سلو طازجة.", p: 30 },
-        { n: "سلطة مايونيز", d: "سلطة مايونيز.", p: 35 },
-        { n: "سلطة خضراء", d: "سلطة خضراء طازجة.", p: 20 },
+        { n: "سلطة ذرة مايونيز", d: "سلطة ذرة بالمايونيز.", p: 35 },
+        { n: "سلطة خضراء", d: "سلطة خضراء طازجة.", p: 30 },
       ]
     }]
   },
@@ -144,7 +144,7 @@ const MENU = [
     id: "drinks", name: "مشروبات", icon: "🥤", groups: [{
       items: [
         { n: "مشروبات غازية", en: "Soft Drinks", d: "مشروبات غازية باردة.", p: 20 },
-        { n: "مياه", en: "Water", d: "مياه معدنية.", p: 10 },
+        { n: "مياه", en: "Water", d: "مياه معدنية.", p: 15 },
         { n: "عصائر", en: "Juices", d: "عصائر طازجة حسب الموسم.", p: 40 },
         { n: "ماء صغير", d: "ماء صغير.", p: 10 },
         { n: "لبن عيران", d: "لبن عيران.", p: 30 },
@@ -159,7 +159,6 @@ const MENU = [
 const WA_NUMBER = "+201043840081";
 const RESTAURANT_PHONE_DISPLAY = "0104 3840081";
 const CART_STORAGE_KEY = "tabaria-order-v5";
-const DELIVERY_FEE = 30;
 const RESTAURANT_ADDRESS = "كامب شيزار، 44 عمر لطفي على الترام";
 const RESTAURANT_MAP_URL = "https://maps.app.goo.gl/5hCUPjZ3pWWwyEV86";
 const RESTAURANT_HOURS = "من 8:00 صباحًا إلى 2:00 بعد منتصف الليل";
@@ -173,7 +172,7 @@ const ACTIVE_ITEMS = {
   grill: ["ربع فرخة ورك", "ربع فرخة صدر", "نصف فرخة"],
   rice: ["كبسة", "مندي", "قدرة", "مقلوبة"],
   western: ["فاهيتا"],
-  sides: ["سلطة كول سلو", "سلطة مايونيز", "سلطة خضراء"],
+  sides: ["سلطة كول سلو", "سلطة ذرة مايونيز", "سلطة خضراء"],
   drinks: ["V Cola", "مياه", "لبن عيران"],
   extras: ["تومية", "طحينة", "طبق أرز", "موتزاريلا", "دقوس", "مكسرات", "عيش"]
 };
@@ -186,7 +185,7 @@ const ACTIVE_MENU = Object.entries(ACTIVE_ITEMS).map(([id, names]) => {
 });
 const $ = s => document.querySelector(s), flat = [], cart = {};
 const fmt = p => p + " EGP";
-let mode = "", tbl = "", note = "", orderType = "delivery";
+let mode = "", tbl = "", tableNumber = "", note = "", orderType = "delivery";
 $("#visitAddress").textContent = RESTAURANT_ADDRESS;
 $("#visitHours").textContent = RESTAURANT_HOURS;
 $("#visitMap").href = RESTAURANT_MAP_URL;
@@ -222,10 +221,10 @@ const closeSheet = () => {
 /* ===== الطلب ===== */
 const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
 const sum = () => Object.entries(cart).reduce((a, [k, q]) => a + flat[k].p * q, 0);
-const total = () => count() ? sum() + (orderType === "delivery" ? DELIVERY_FEE : 0) : 0;
+const total = () => count() ? sum() : 0;
 function persistOrder() {
   try {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ cart, orderType, tbl, note }));
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ cart, orderType, tbl, tableNumber, note }));
   } catch { }
 }
 function restoreOrder() {
@@ -236,6 +235,7 @@ function restoreOrder() {
   if (!saved || typeof saved !== "object") return;
   orderType = saved.orderType === "pickup" ? "pickup" : "delivery";
   tbl = typeof saved.tbl === "string" ? saved.tbl : "";
+  tableNumber = typeof saved.tableNumber === "string" ? saved.tableNumber : "";
   note = typeof saved.note === "string" ? saved.note : "";
   if (saved.cart && typeof saved.cart === "object" && !Array.isArray(saved.cart)) {
     Object.entries(saved.cart).forEach(([key, quantity]) => {
@@ -266,20 +266,24 @@ function openCart() {
   mode = "cart";
   const ks = Object.keys(cart);
   if (!ks.length) { closeSheet(); return }
-  const deliveryMessage = orderType === "delivery" ? `رسوم التوصيل: ${fmt(DELIVERY_FEE)}` : "لا توجد رسوم توصيل على الاستلام.";
+  const deliveryMessage = orderType === "delivery"
+    ? "الفاتورة غير شاملة التوصيل"
+    : "لا توجد رسوم توصيل على الاستلام.";
   sh.innerHTML = `<div class="grab"></div><h3>طلبك</h3>` + ks.map(k => `<div class="ln"><span>${flat[k].n}</span><div class="qty"><button class="q" data-sub="${k}" aria-label="إنقاص">−</button><b>${cart[k]}</b><button class="q" data-add="${k}" aria-label="زيادة">+</button></div><em>${fmt(flat[k].p * cart[k])}</em></div>`).join("") +
     `<fieldset class="order-type"><legend>نوع الطلب</legend><label class="type-option${orderType === "delivery" ? " active" : ""}"><input type="radio" name="orderType" value="delivery"${orderType === "delivery" ? " checked" : ""}>توصيل</label><label class="type-option${orderType === "pickup" ? " active" : ""}"><input type="radio" name="orderType" value="pickup"${orderType === "pickup" ? " checked" : ""}>استلام من المطعم</label></fieldset>` +
-    `<div class="address-field" id="addressField"${orderType === "pickup" ? " hidden" : ""}><label for="tbl">عنوان التوصيل <span>*</span></label><input class="fld" id="tbl" placeholder="الحي – الشارع – رقم المنزل" value="${escapeHTML(tbl)}" required></div><textarea class="fld" id="note" rows="2" placeholder="ملاحظات (اختياري)">${escapeHTML(note)}</textarea><div class="order-summary"><div class="tot"><span>إجمالي الأصناف</span><b>${fmt(sum())}</b></div><p id="deliveryNote">${deliveryMessage}</p><div class="tot final-total"><span>الإجمالي</span><b id="grandTotal">${fmt(total())}</b></div></div><button class="btn wa" id="send">إرسال الطلب عبر واتساب</button><button class="btn" id="close">متابعة التسوق</button>`;
+    `<div class="address-field" id="addressField"${orderType === "pickup" ? " hidden" : ""}><label for="tbl">عنوان التوصيل <span>*</span></label><input class="fld" id="tbl" placeholder="الحي – الشارع – رقم المنزل" value="${escapeHTML(tbl)}" required></div>` +
+    `<div class="address-field" id="tableField"${orderType === "delivery" ? " hidden" : ""}><label for="tableNumber">رقم الطاولة <small>(اختياري)</small></label><input class="fld" id="tableNumber" type="number" inputmode="numeric" min="1" placeholder="أدخل رقم الطاولة" value="${escapeHTML(tableNumber)}"></div>` +
+    `<textarea class="fld" id="note" rows="2" placeholder="ملاحظات (اختياري)">${escapeHTML(note)}</textarea><div class="order-summary"><p id="deliveryNote">${deliveryMessage}</p><div class="tot final-total"><span>الإجمالي</span><b id="grandTotal">${fmt(total())}</b></div></div><button class="btn wa" id="send">إرسال الطلب عبر واتساب</button><button class="btn" id="close">متابعة التسوق</button>`;
   ov.classList.add("show");
 }
 function send() {
-  tbl = $("#tbl")?.value || ""; note = $("#note").value;
+  tbl = $("#tbl")?.value || ""; tableNumber = $("#tableNumber")?.value || ""; note = $("#note").value;
   if (orderType === "delivery" && !tbl.trim()) { $("#tbl").reportValidity(); return }
   let t = "طلب جديد من منيو طبريا 🌿\n";
   t += `نوع الطلب: ${orderType === "delivery" ? "توصيل" : "استلام من المطعم"}\n`;
-  if (orderType === "delivery") t += `عنوان التوصيل: ${tbl.trim()}\nرسوم التوصيل: ${fmt(DELIVERY_FEE)}\n`;
-  else t += "رسوم التوصيل: لا توجد\n";
-  t += "\n" + Object.entries(cart).map(([k, q]) => `• ${q} × ${flat[k].n} — ${fmt(flat[k].p * q)}`).join("\n") + `\n\nإجمالي الأصناف: ${fmt(sum())}\nالإجمالي: ${fmt(total())}`;
+  if (orderType === "delivery") t += `عنوان التوصيل: ${tbl.trim()}\nفاتورة غير شاملة التوصيل\n`;
+  else if (tableNumber.trim()) t += `رقم الطاولة: ${tableNumber.trim()}\n`;
+  t += "\n" + Object.entries(cart).map(([k, q]) => `• ${q} × ${flat[k].n} — ${fmt(flat[k].p * q)}`).join("\n") + `\n\nالإجمالي: ${fmt(total())}`;
   if (note.trim()) t += `\nملاحظات: ${note.trim()}`;
   window.open(waLink(t), "_blank");
 }
@@ -300,15 +304,19 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   if (e.target.id === "tbl") tbl = e.target.value;
+  if (e.target.id === "tableNumber") tableNumber = e.target.value;
   if (e.target.id === "note") note = e.target.value;
-  if (e.target.id === "tbl" || e.target.id === "note") persistOrder();
+  if (e.target.id === "tbl" || e.target.id === "tableNumber" || e.target.id === "note") persistOrder();
 });
 document.addEventListener("change", e => {
   if (e.target.name !== "orderType") return;
   orderType = e.target.value;
   $("#addressField").hidden = orderType === "pickup";
+  $("#tableField").hidden = orderType === "delivery";
   $("#tbl").required = orderType === "delivery";
-  $("#deliveryNote").textContent = orderType === "delivery" ? `رسوم التوصيل: ${fmt(DELIVERY_FEE)}` : "لا توجد رسوم توصيل على الاستلام.";
+  $("#deliveryNote").textContent = orderType === "delivery"
+    ? "الفاتورة غير شاملة التوصيل"
+    : "لا توجد رسوم توصيل على الاستلام.";
   $("#grandTotal").textContent = fmt(total());
   $("#ct").textContent = fmt(total());
   document.querySelectorAll(".type-option").forEach(label => label.classList.toggle("active", label.contains(e.target)));
